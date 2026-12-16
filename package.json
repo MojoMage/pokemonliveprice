@@ -1,0 +1,15 @@
+{
+  "name": "pokemonliveprice",
+  "private": true,
+  "type": "module",
+  "description": "Camera scanner that tells kids what their trading cards are worth",
+  "scripts": {
+    "test": "node --test tests/unit/",
+    "test:e2e": "playwright test",
+    "serve": "npx http-server -p 8080 -c-1 ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "sharp": "^0.33.5"
+  }
+}

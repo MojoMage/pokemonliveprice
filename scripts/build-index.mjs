@@ -59,6 +59,7 @@ async function fetchExtras() {
 }
 
 const CATEGORY_CODE = { Pokemon: 0, Trainer: 1, Energy: 2 };
+const IMAGE_HOST = 'https://assets.tcgdex.net/';
 
 async function main() {
   const setList = await getJson(`${API}/en/sets`);
@@ -78,12 +79,19 @@ async function main() {
 
   const sets = [];
   let cardCount = 0;
+  let oddImagePaths = 0;
   for (const set of details) {
     const serie = set.serie?.id ?? '';
     if (SKIP_SERIES.has(serie)) continue;
+    // Card pictures live at <prefix>/<localId>/low.webp on the TCGdex image host. Store the
+    // prefix once per set; the rare card that breaks the pattern keeps its own path.
+    const firstWithImage = (set.cards ?? []).find((c) => c.image);
+    const prefix = firstWithImage
+      ? firstWithImage.image.slice(IMAGE_HOST.length, firstWithImage.image.length - String(firstWithImage.localId).length - 1)
+      : '';
     const cards = (set.cards ?? []).map((c) => {
       const x = extras.get(c.id) ?? {};
-      return [
+      const row = [
         String(c.localId),
         c.name,
         Number(x.hp) || 0,
@@ -91,6 +99,11 @@ async function main() {
         CATEGORY_CODE[x.category] ?? 0,
         c.image ? 1 : 0,
       ];
+      if (c.image && c.image !== `${IMAGE_HOST}${prefix}/${c.localId}`) {
+        row.push(c.image.slice(IMAGE_HOST.length));
+        oddImagePaths++;
+      }
+      return row;
     });
     if (!cards.length) continue;
     cardCount += cards.length;
@@ -102,6 +115,7 @@ async function main() {
       d: set.releaseDate ?? '',
       a: set.abbreviation?.official ?? '',
       s: serie,
+      p: prefix,
       c: cards,
     });
   }
@@ -118,7 +132,7 @@ async function main() {
     new URL('index-meta.json', OUT_DIR),
     JSON.stringify({ v: 1, built, sets: sets.length, cards: cardCount, source: 'https://tcgdex.dev' }, null, 2) + '\n',
   );
-  console.log(`Wrote index: ${sets.length} sets, ${cardCount} cards, newest set ${sets.at(-1).n} (${sets.at(-1).d})`);
+  console.log(`Wrote index: ${sets.length} sets, ${cardCount} cards, newest set ${sets.at(-1).n} (${sets.at(-1).d}); ${oddImagePaths} unusual image paths`);
 }
 
 main().catch((err) => {
