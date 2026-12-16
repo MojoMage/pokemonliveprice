@@ -34,11 +34,15 @@ function addNumber(map, num, total, weight, kind) {
   }
 }
 
+// Note: no regex look-behind anywhere in this file - Safari before iOS 16.4 cannot even
+// load a script that contains one. A leading "(^|[^...])" group does the same job.
+
 // "125/197", "TG05/TG30", "GG44 / GG70", "238/, 191" (junk after the slash), "0O6/165"
-const NUMBER_RE = /(?<![A-Za-z0-9])([A-Za-z]{0,4})([0-9OoIlSsBZ]{1,3})\s?[/\\|]\s?[^A-Za-z0-9]{0,3}\s?([A-Za-z]{0,4})([0-9OoIlSsB]{1,3})(?![0-9])/g;
+const NUMBER_RE = /(?:^|[^A-Za-z0-9])([A-Za-z]{0,4})([0-9OoIlSsBZ]{1,3})\s?[/\\|]\s?[^A-Za-z0-9]{0,3}\s?([A-Za-z]{0,4})([0-9OoIlSsB]{1,3})(?![0-9])/g;
 // Promo-style ids with no total: "SWSH020", "SVP EN 027", "SM 115", "XY121"
-const CODE_RE = /(?<![A-Za-z0-9])([A-Z][A-Z0-9]{1,4}?)\s?(?:EN|en|En)?[\]\)\s]{0,3}(\d{1,3})(?![0-9/])/g;
-const UPPER_TOKEN_RE = /(?<![A-Za-z0-9])([A-Z][A-Z0-9]{1,5})(?![a-z])/g;
+const CODE_RE = /(?:^|[^A-Za-z0-9])([A-Z][A-Z0-9]{1,4}?)\s?(?:EN|en|En)?[\]\)\s]{0,3}(\d{1,3})(?![0-9/])/g;
+const UPPER_TOKEN_RE = /(?:^|[^A-Za-z0-9])([A-Z][A-Z0-9]{1,5})(?![a-z])/g;
+const DIGIT_RUN_RE = /(?:^|[^0-9])(\d{5,8})(?![0-9])/g;
 
 function parseNumbers(text, numbers) {
   const flat = text.replace(/\s+/g, ' ');
@@ -54,7 +58,7 @@ function parseNumbers(text, numbers) {
     addNumber(numbers, numKey(numDigits), totalDigits, prefix ? weight * 0.9 : weight, 'slash');
   }
   // The slash itself is often read as "7" or "1": "21572038" is really "215/203".
-  for (const m of flat.matchAll(/(?<![0-9])(\d{5,8})(?![0-9])/g)) {
+  for (const m of flat.matchAll(DIGIT_RUN_RE)) {
     const run = m[1];
     for (let i = 1; i < run.length - 2; i++) {
       if (run[i] !== '7' && run[i] !== '1') continue;
@@ -95,8 +99,8 @@ function parseHp(text, hp) {
     else prev.votes += 1;
   };
   for (const m of flat.matchAll(/\bH\s?P\s{0,2}([0-9OolI]{2,3})(?![0-9])/g)) add(m[1], true);
-  for (const m of flat.matchAll(/(?<![0-9])([0-9OolI]{2,3})\s{0,2}H\s?P\b/g)) add(m[1], true);
-  for (const m of flat.matchAll(/(?<![0-9/])(\d{2,3})(?![0-9/])/g)) add(m[1], false);
+  for (const m of flat.matchAll(/(?:^|[^0-9])([0-9OolI]{2,3})\s{0,2}H\s?P\b/g)) add(m[1], true);
+  for (const m of flat.matchAll(/(?:^|[^0-9/])(\d{2,3})(?![0-9/])/g)) add(m[1], false);
 }
 
 function parseEvolvesFrom(folded, out) {
