@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (matching, prices, deck, picture fingerprints)
+        run: npm test
+      - name: Install the browser test runner
+        run: npm install --no-save --no-audit --no-fund @playwright/test@1
+      - name: Browser tests (phone-sized Chrome, fake camera, stand-in price service)
+        run: npx playwright test tests/e2e/app.spec.js
+      - name: Play-test with real card pictures and live prices
+        run: npx playwright test tests/e2e/live.spec.js
+        env:
+          LIVE: '1'

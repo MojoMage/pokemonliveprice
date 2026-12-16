@@ -42,7 +42,9 @@
       <p id="hint" class="hint" role="status" aria-live="polite">Fit your card inside the frame</p>
     </div>
 
-    <div id="last" class="last" hidden>
+    <div id="last" class="last is-empty">
+      <p id="last-empty" class="last-empty">Your card’s price shows up here, and the card goes into your deck.</p>
+      <div id="last-card" hidden>
       <button type="button" class="last-main" id="last-open" aria-label="See card details">
         <span class="thumb"><img id="last-img" alt="" width="46" height="64"></span>
         <span class="last-text">
@@ -58,6 +60,7 @@
       <div class="last-row">
         <div id="last-variants" class="chips" role="radiogroup" aria-label="Which version is it?"></div>
         <button type="button" class="link-btn" id="last-undo">Undo</button>
+      </div>
       </div>
     </div>
 

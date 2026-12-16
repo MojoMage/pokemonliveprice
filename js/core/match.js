@@ -366,14 +366,23 @@ export function decide(index, visual = [], signals = null) {
 // Typed search ("charizard 125", "pikachu promo")
 
 export function searchCards(index, query, limit = 30) {
-  const q = fold(query);
-  if (q.length < 2) return [];
-  const words = q.split(' ');
-  const numbers = words.filter((w) => /^\d{1,3}$/.test(w)).map((w) => numKey(w));
-  const textWords = words.filter((w) => !/^\d{1,3}$/.test(w));
+  // "4/102" = card number / cards in the set, exactly as printed on the card.
+  let wantTotal = null;
+  const raw = String(query ?? '').replace(/([A-Za-z]*\d+)\s*\/\s*[A-Za-z]*(\d+)/, (m, n, t) => {
+    wantTotal = Number(t);
+    return ` ${n} `;
+  });
+  const q = fold(raw);
+  if (q.length < 2 && wantTotal == null) return [];
+  const words = q.split(' ').filter(Boolean);
+  const isNumber = (w) => /^[a-z]{0,4}\d{1,3}$/.test(w) && /\d/.test(w);
+  const numbers = words.filter(isNumber).map((w) => numKey(w));
+  const textWords = words.filter((w) => !isNumber(w));
   const text = canon(textWords.join(''));
   const out = [];
   for (const card of index.cards) {
+    const set = index.sets[card.si];
+    if (wantTotal != null && set.official !== wantTotal) continue;
     let score = 0;
     if (text) {
       const pos = card.key.indexOf(text);
@@ -382,20 +391,22 @@ export function searchCards(index, query, limit = 30) {
       else if (pos > 0) score = 55;
       else if (text.length >= 5 && Math.abs(card.key.length - text.length) <= 2 && levenshtein(card.key, text, 2) <= 2) score = 45;
       else {
-        const setKey = canon(index.sets[card.si].name);
-        // "pikachu 151": words may name the set instead
+        // "pikachu 151", "charizard base set": some words may name the set instead
+        const setKey = canon(set.name);
         const rest = textWords.filter((w) => !card.key.includes(canon(w)));
-        if (rest.length < textWords.length && rest.every((w) => setKey.includes(canon(w)))) score = 60;
+        if (rest.length && rest.length < textWords.length && rest.every((w) => setKey.includes(canon(w)))) score = setKey === canon(rest.join('')) ? 72 : 60;
         else continue;
       }
     }
     if (numbers.length) {
       if (numbers.includes(card.num)) score += 40;
+      else if (text && numbers.some((n) => canon(set.name).includes(n))) score += 8; // the number was the set's name ("151")
       else if (text) score -= 25;
       else continue;
     }
+    if (wantTotal != null) score += 30;
     if (score <= 0) continue;
-    out.push({ card, set: index.sets[card.si], score: score + 6 * recency(index, card) });
+    out.push({ card, set, score: score + 6 * recency(index, card) });
   }
   out.sort((a, b) => b.score - a.score || (a.set.date < b.set.date ? 1 : -1));
   return out.slice(0, limit);

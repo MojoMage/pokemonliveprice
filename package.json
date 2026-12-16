@@ -5,7 +5,8 @@
   "description": "Camera scanner that tells kids what their trading cards are worth",
   "scripts": {
     "test": "node --test tests/unit/*.test.js",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test tests/e2e/app.spec.js",
+    "test:live": "LIVE=1 playwright test tests/e2e/live.spec.js",
     "serve": "npx http-server -p 8080 -c-1 ."
   },
   "devDependencies": {

@@ -122,8 +122,8 @@ function setHint(text) {
 }
 const idleHint = () => {
   if (state.photoMode) return 'Tap Scan to use the camera again';
-  if (settings.game !== 'pokemon') return 'Fit the card in the frame, then tap Scan';
-  return settings.auto ? 'Fit your card inside the frame' : 'Fit your card in the frame, then tap Scan';
+  if (settings.game !== 'pokemon') return 'Fit the card in the frame, tap Scan';
+  return settings.auto ? 'Fit your card inside the frame' : 'Fit the card in the frame, tap Scan';
 };
 
 // ---------- navigation & sheets ----------
@@ -230,11 +230,10 @@ function renderDeck() {
 function renderLast() {
   const ctx = state.last;
   const box = $('last');
-  if (!ctx) {
-    box.hidden = true;
-    return;
-  }
-  box.hidden = false;
+  $('last-empty').hidden = !!ctx;
+  $('last-card').hidden = !ctx;
+  box.classList.toggle('is-empty', !ctx);
+  if (!ctx) return;
   const { card } = ctx;
   const entry = deck.items.find((e) => e.uid === ctx.uid);
   const img = $('last-img');
@@ -263,6 +262,11 @@ function renderLast() {
     ? variants.map((v) => `<button type="button" class="chip${v.key === entry.variantKey ? ' is-on' : ''}" role="radio" aria-checked="${v.key === entry.variantKey}" data-variant="${esc(v.key)}">${esc(v.label)}<b>${formatMoney(estimateSell(v.market, { shiny: v.shiny }).quick)}</b></button>`).join('')
     : '';
   $('last-undo').hidden = !!ctx.loading || !entry;
+  box.classList.remove('pop');
+  if (ctx.loading) {
+    void box.offsetWidth;
+    box.classList.add('pop');
+  }
 }
 
 function celebrate(sell) {
@@ -438,11 +442,15 @@ async function scan({ manual = true, source = null } = {}) {
     window.__pricedex.lastScan = res;
     const d = res.decision;
     if (d.status === 'match') {
+      // Auto-scan never adds the same card twice in a row: the card is probably just
+      // still lying there. A second copy takes a deliberate tap on Scan.
       const sameAsLast = d.best.card.id === state.lastAccept.id;
-      const sceneChanged = sigDiff(sigAtScan, state.lastAccept.sig) > 16;
-      if (manual || !sameAsLast || sceneChanged || Date.now() - state.lastAccept.at > 60000) {
+      if (manual || !sameAsLast) {
         state.lastAccept = { id: d.best.card.id, sig: sigAtScan, at: Date.now() };
         acceptPokemon(d.best); // price loads in the background; scanning can continue
+      } else {
+        state.lastAccept.sig = sigAtScan;
+        if (Date.now() - state.lastAccept.at > 2500) setHint('Same card again. Tap Scan to add another copy.');
       }
     } else if (d.status === 'pick' && (manual || d.reason === 'same picture in several sets')) {
       const first = d.candidates[0];
@@ -985,6 +993,8 @@ window.__pricedex = {
   get recognizer() {
     return rec;
   },
+  /** Where the on-screen guide sits in camera pixels (null until the camera is on). */
+  guideRect: () => (camera.isOn() ? { ...camera.toVideoRect(guide), videoWidth: video.videoWidth, videoHeight: video.videoHeight } : null),
   /** Scan a picture from a web address as if the kid had picked it as a photo. */
   async scanUrl(url, { accept = true } = {}) {
     const img = new Image();

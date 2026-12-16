@@ -134,6 +134,11 @@ test('typed search', () => {
   assert.equal(searchCards(index, 'iono').length, 2);
   assert.equal(searchCards(index, 'pikachu 151')[0].card.id, 'sv03.5-025', 'a word can name the set');
   assert.equal(searchCards(index, 'charzard')[0].card.name.startsWith('Charizard'), true, 'small typos are forgiven');
+  assert.equal(searchCards(index, 'charizard 6/165').length, 2, 'number/total as printed on the card');
+  assert.equal(searchCards(index, 'charizard ex 006/165')[0].card.id, 'sv03.5-006');
+  assert.equal(searchCards(index, '4/102')[0].card.id, 'base1-4', 'the printed number alone is enough');
+  assert.equal(searchCards(index, 'charizard base set')[0].card.id, 'base1-4', 'exact set name beats a longer one');
+  assert.equal(searchCards(index, 'pikachu swsh020')[0].card.id, 'swshp-SWSH020', 'promo numbers with letters');
   assert.deepEqual(searchCards(index, 'x'), []);
   assert.deepEqual(searchCards(index, 'zzzzzz'), []);
 });
