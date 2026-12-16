@@ -242,11 +242,17 @@ export function edgeProposals(sat, opts = {}) {
     const step = Math.max(1, w * 0.025);
     for (let y = -h * 0.04; y + h <= sat.h + h * 0.04; y += step) {
       for (let x = -w * 0.04; x + w <= sat.w + w * 0.04; x += step) {
-        // A border is a *line*: strong change right on it, calm just outside it.
-        const left = strip(sat.gx, x - t, y + m, x + t, y + h - m) - strip(sat.gx, x - 4 * t, y + m, x - t, y + h - m);
-        const right = strip(sat.gx, x + w - t, y + m, x + w + t, y + h - m) - strip(sat.gx, x + w + t, y + m, x + w + 4 * t, y + h - m);
-        const top = strip(sat.gy, x + m, y - t, x + w - m, y + t) - strip(sat.gy, x + m, y - 4 * t, x + w - m, y - t);
-        const bottom = strip(sat.gy, x + m, y + h - t, x + w - m, y + h + t) - strip(sat.gy, x + m, y + h + t, x + w - m, y + h + 4 * t);
+        // A card border is a line that (1) is calm just outside and (2) STOPS at the card's
+        // corners. Lines inside the artwork usually keep going, so they score lower.
+        const e = h * 0.1; // how far past each corner to look
+        const left = strip(sat.gx, x - t, y + m, x + t, y + h - m) - strip(sat.gx, x - 4 * t, y + m, x - t, y + h - m)
+          - 0.5 * (strip(sat.gx, x - t, y - e, x + t, y - m) + strip(sat.gx, x - t, y + h + m, x + t, y + h + e));
+        const right = strip(sat.gx, x + w - t, y + m, x + w + t, y + h - m) - strip(sat.gx, x + w + t, y + m, x + w + 4 * t, y + h - m)
+          - 0.5 * (strip(sat.gx, x + w - t, y - e, x + w + t, y - m) + strip(sat.gx, x + w - t, y + h + m, x + w + t, y + h + e));
+        const top = strip(sat.gy, x + m, y - t, x + w - m, y + t) - strip(sat.gy, x + m, y - 4 * t, x + w - m, y - t)
+          - 0.5 * (strip(sat.gy, x - e, y - t, x - m, y + t) + strip(sat.gy, x + w + m, y - t, x + w + e, y + t));
+        const bottom = strip(sat.gy, x + m, y + h - t, x + w - m, y + h + t) - strip(sat.gy, x + m, y + h + t, x + w - m, y + h + 4 * t)
+          - 0.5 * (strip(sat.gy, x - e, y + h - t, x - m, y + h + t) + strip(sat.gy, x + w + m, y + h - t, x + w + e, y + h + t));
         const sides = [left, right, top, bottom].sort((p, q) => p - q);
         // All four sides should be strong; tolerate one weak side (a thumb over the edge).
         const score = sides[1] + sides[2] + sides[3] + sides[0] + sides[0];
