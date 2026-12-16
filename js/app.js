@@ -2,7 +2,7 @@
 import { createRecognizer } from './recognizer.js';
 import { createCamera, fileToCanvas } from './camera.js';
 import { createDeck, entrySell, deckAsText } from './core/deck.js';
-import { estimateSell, formatMoney, SELL_RULES, ageLabel } from './core/price.js';
+import { estimateSell, formatMoney, SELL_RULES, ageLabel, pricesDisagree } from './core/price.js';
 import { fetchPokemonCard, pokemonFromIndex, searchMagic, magicByTitle, searchYugioh, fetchOtherById } from './api.js';
 import { readRegion } from './ocr.js';
 import { fold, levenshtein } from './core/text.js';
@@ -624,6 +624,10 @@ function renderCardSheet() {
     : s.quick == null ? (ctx.error ? 'The price did not load. Check your internet and open this card again.' : 'No shop is listing this card online right now, so there is no price to show.')
     : s.kind === 'bulk' ? 'Shops call cards under $2 “bulk” and pay only pennies each. This one is nicer to keep or trade with a friend.'
     : `A card shop would pay about ${Math.round(s.rate * 100)}% of the shop price in cash, or about ${formatMoney(s.credit)} in store credit.`;
+  const europe = v?.shiny ? card.pricing?.cardmarket?.usdHolo ?? card.pricing?.cardmarket?.usd : card.pricing?.cardmarket?.usd;
+  if (!ctx.loading && v?.source === 'TCGplayer' && pricesDisagree(v.market, europe)) {
+    $('card-why').textContent += ` Heads up: shops disagree a lot about this card (about ${formatMoney(europe)} in Europe). Old cards come in look-alike versions with very different prices, so double-check before you sell.`;
+  }
 
   const variants = card.pricing?.variants ?? [];
   $('field-variant').hidden = variants.length < 2;

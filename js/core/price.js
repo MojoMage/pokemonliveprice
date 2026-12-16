@@ -175,6 +175,17 @@ export function buildLinks({ name, number, setName, tcgplayerProductId, cardmark
   };
 }
 
+/**
+ * True when two marketplaces disagree so much about a card that a kid should double-check
+ * before selling (typical for 1999-2003 cards, where 1st-edition and later print runs look
+ * alike but are priced very differently).
+ */
+export function pricesDisagree(usdA, usdB, { ratio = 2.5, floor = 5 } = {}) {
+  if (!(usdA > 0) || !(usdB > 0)) return false;
+  if (Math.max(usdA, usdB) < floor) return false; // nobody needs a warning about pennies
+  return Math.max(usdA, usdB) / Math.min(usdA, usdB) >= ratio;
+}
+
 /** "3 hours ago", "yesterday", "5 days ago" */
 export function ageLabel(iso, now = Date.now()) {
   const t = Date.parse(iso ?? '');

@@ -185,6 +185,11 @@ test.describe('my deck', () => {
     await expect(furret.locator('.row-sell')).toHaveText('$0.01');
     await expect(furret.locator('.row-shop')).toHaveText('shop $0.24');
 
+    // The US and European prices for the old Charizard are far apart: the card page says so.
+    await page.locator('#deck-list .row', { hasText: 'Base Set' }).locator('[data-open]').click();
+    await expect(page.locator('#card-why')).toContainText('double-check before you sell');
+    await page.locator('#sheet-card [data-close]').click();
+
     // Two more Furrets.
     await furret.getByRole('button', { name: /One more/ }).click();
     await furret.getByRole('button', { name: /One more/ }).click();

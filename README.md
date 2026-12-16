@@ -31,7 +31,7 @@ row (the card is probably just still lying there); tap **Scan** to add a second 
 
 | What you see | Source |
 | --- | --- |
-| Shop price (Pokémon) | TCGplayer market price — what buyers recently paid — via the free [TCGdex](https://tcgdex.dev) API, refreshed about hourly |
+| Shop price (Pokémon) | TCGplayer market price — what buyers recently paid — via the free [TCGdex](https://tcgdex.dev) API, refreshed about once a day |
 | Second opinion | [Cardmarket](https://www.cardmarket.com) trend price (Europe's TCGplayer), same API, converted with the day's ECB exchange rate |
 | eBay | One tap to eBay's *sold* listings for the exact card, plus an estimate of what you would keep after eBay's fees and postage. See "Limits" below |
 | Double-check | One tap to [PriceCharting](https://www.pricecharting.com), a price guide built from eBay sales |
@@ -95,7 +95,7 @@ tests/unit, tests/e2e        tests
 ## Tests
 
 ```bash
-npm test                 # 68 unit tests, no dependencies needed
+npm test                 # 69 unit tests, no dependencies needed
 npm install              # once, for the browser tests
 npm run test:e2e         # the whole app in a phone-sized Chrome with a fake camera
 npm run test:live        # play-test against real card pictures and live prices

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { estimateSell, formatMoney, normalizePokemonPricing, buildLinks, ageLabel, SELL_RULES, round2 } from '../../js/core/price.js';
+import { estimateSell, formatMoney, normalizePokemonPricing, buildLinks, ageLabel, pricesDisagree, SELL_RULES, round2 } from '../../js/core/price.js';
 
 test('the sell price is always below the shop price', () => {
   for (const market of [0.05, 0.5, 1.99, 2, 4.99, 5, 19.99, 20, 99.99, 100, 2105.87]) {
@@ -142,4 +142,13 @@ test('ageLabel', () => {
   assert.equal(ageLabel('2026-12-15T02:00:00Z', now), '34 hours ago');
   assert.equal(ageLabel('2026-12-13T12:00:00Z', now), '3 days ago');
   assert.equal(ageLabel('garbage', now), '');
+});
+
+test('warns when two marketplaces disagree wildly about an expensive card', () => {
+  assert.equal(pricesDisagree(991.32, 198.9), true, 'Base Set Charizard: US vs Europe');
+  assert.equal(pricesDisagree(8.72, 9.05), false);
+  assert.equal(pricesDisagree(0.24, 1.2), false, 'pennies are not worth a warning');
+  assert.equal(pricesDisagree(40, 12), true);
+  assert.equal(pricesDisagree(40, null), false);
+  assert.equal(pricesDisagree(0, 12), false);
 });
