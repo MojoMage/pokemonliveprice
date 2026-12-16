@@ -2,10 +2,257 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PriceDex — card price scanner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PriceDex: what are my cards worth?</title>
+<meta name="description" content="Point your camera at a Pokémon card (or Magic, or Yu-Gi-Oh!) to see what it is worth today and what you could really sell it for.">
+<meta name="theme-color" content="#1B1A3A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PriceDex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<p>PriceDex is being built. Check back in a few minutes.</p>
+<div id="app" data-screen="scan" data-game="pokemon">
+
+  <!-- ================= Scan ================= -->
+  <section id="screen-scan" class="screen screen-scan" aria-label="Scan a card">
+    <video id="video" playsinline muted autoplay aria-hidden="true"></video>
+    <canvas id="still" class="still" hidden aria-hidden="true"></canvas>
+
+    <header class="topbar">
+      <div class="games" role="radiogroup" aria-label="Which card game?">
+        <button type="button" class="game is-on" role="radio" aria-checked="true" data-game="pokemon">Pokémon</button>
+        <button type="button" class="game" role="radio" aria-checked="false" data-game="mtg">Magic</button>
+        <button type="button" class="game" role="radio" aria-checked="false" data-game="ygo">Yu-Gi-Oh!</button>
+      </div>
+      <button type="button" class="round-btn" id="btn-help" aria-label="How prices work">?</button>
+    </header>
+
+    <div class="stage">
+      <div id="guide" class="guide" aria-hidden="true">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="sweep"></div>
+      </div>
+      <p id="hint" class="hint" role="status" aria-live="polite">Fit your card inside the frame</p>
+    </div>
+
+    <div id="last" class="last" hidden>
+      <button type="button" class="last-main" id="last-open" aria-label="See card details">
+        <span class="thumb"><img id="last-img" alt="" width="46" height="64"></span>
+        <span class="last-text">
+          <strong id="last-name"></strong>
+          <span id="last-sub"></span>
+        </span>
+        <span class="last-price">
+          <span class="label">Sell for about</span>
+          <strong id="last-sell"></strong>
+          <span id="last-shop" class="shop"></span>
+        </span>
+      </button>
+      <div class="last-row">
+        <div id="last-variants" class="chips" role="radiogroup" aria-label="Which version is it?"></div>
+        <button type="button" class="link-btn" id="last-undo">Undo</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="side-btn" id="btn-torch" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v3l-2 3v12a1 1 0 0 1-1 1h0a1 1 0 0 1-1-1V8L9 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Light</span>
+      </button>
+      <button type="button" class="side-btn" id="btn-auto" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 13h6l-1 9 8-11h-6z" fill="currentColor"/></svg>
+        <span id="auto-label">Auto on</span>
+      </button>
+      <button type="button" class="scan-btn" id="btn-scan" aria-label="Scan this card">
+        <span class="ring"></span><span class="scan-label">Scan</span>
+      </button>
+      <label class="side-btn" id="btn-photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m5 17 5-5 4 4 2-2 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span>Photo</span>
+        <input type="file" id="file" accept="image/*" hidden>
+      </label>
+    </div>
+
+    <!-- shown before the camera is on -->
+    <div id="start" class="start">
+      <div class="start-card">
+        <svg class="tagg" id="tagg" viewBox="0 0 120 132" role="img" aria-label="Tagg, the price-tag buddy">
+          <path class="string" d="M60 24C60 4 94 0 98 18" fill="none" stroke="#1B1A3A" stroke-width="4" stroke-linecap="round"/>
+          <path d="M38 18h44l22 24v62q0 12-12 12H28q-12 0-12-12V42z" fill="#FFD23F" stroke="#1B1A3A" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="60" cy="34" r="6" fill="#1B1A3A"/>
+          <g class="eyes"><ellipse cx="45" cy="66" rx="6" ry="8" fill="#1B1A3A"/><ellipse cx="75" cy="66" rx="6" ry="8" fill="#1B1A3A"/><circle cx="47" cy="63" r="2.2" fill="#fff"/><circle cx="77" cy="63" r="2.2" fill="#fff"/></g>
+          <path d="M50 85q10 10 20 0" fill="none" stroke="#1B1A3A" stroke-width="4" stroke-linecap="round"/>
+          <path d="M30 100h4m4 0h2m4 0h6m4 0h2m4 0h4m4 0h2m4 0h6" stroke="#1B1A3A" stroke-width="5" opacity=".28"/>
+          <ellipse cx="44" cy="121" rx="10" ry="6" fill="#1B1A3A"/><ellipse cx="76" cy="121" rx="10" ry="6" fill="#1B1A3A"/>
+        </svg>
+        <h1>What are your cards worth?</h1>
+        <p class="lead">Point your camera at a card. Tagg finds today’s price and tells you what you could really sell it for.</p>
+        <button type="button" class="btn primary big" id="btn-start">Start scanning</button>
+        <p id="start-status" class="status" role="status" aria-live="polite">Getting the card list ready…</p>
+        <div class="start-alt">
+          <label class="btn ghost">Use a photo<input type="file" id="file2" accept="image/*" hidden></label>
+          <button type="button" class="btn ghost" id="btn-type">Type a card name</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Deck ================= -->
+  <section id="screen-deck" class="screen screen-deck" hidden aria-label="My deck">
+    <header class="page-head">
+      <h1>My deck</h1>
+      <div class="head-actions">
+        <button type="button" class="pill-btn" id="btn-refresh">Update prices</button>
+        <button type="button" class="pill-btn" id="btn-share">Share</button>
+      </div>
+    </header>
+    <div class="total-tag" id="total-tag">
+      <span class="hole" aria-hidden="true"></span>
+      <p class="total-label">You could sell your deck for about</p>
+      <p class="total-sell" id="total-sell">$0.00</p>
+      <p class="total-meta"><span id="total-count">0 cards</span>, shop price <strong id="total-market">$0.00</strong></p>
+    </div>
+    <p class="deck-note" id="deck-note">Sell price is what a card shop would probably pay you in cash. Shop price is what it costs to buy the card.</p>
+    <ul id="deck-list" class="deck-list"></ul>
+    <div id="deck-empty" class="empty">
+      <p class="empty-title">No cards yet</p>
+      <p>Scan your first card and it lands here with its price.</p>
+      <button type="button" class="btn primary" data-go="scan">Scan a card</button>
+    </div>
+    <button type="button" class="link-btn danger" id="btn-clear" hidden>Empty my deck</button>
+  </section>
+
+  <!-- ================= Search ================= -->
+  <section id="screen-search" class="screen screen-search" hidden aria-label="Find a card by name">
+    <header class="page-head"><h1>Find a card</h1></header>
+    <div class="search-box">
+      <input id="q" type="search" inputmode="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Card name, like “charizard 125”" aria-label="Card name">
+    </div>
+    <p id="search-status" class="search-status" role="status" aria-live="polite">Type a name. Add the little number from the bottom of the card to find the exact one.</p>
+    <ul id="results" class="results"></ul>
+  </section>
+
+  <!-- ================= Tabs ================= -->
+  <nav class="tabs" aria-label="Main">
+    <button type="button" class="tab is-on" data-go="scan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 12h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Scan</span>
+    </button>
+    <button type="button" class="tab tab-deck" data-go="deck" id="tab-deck">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 7v12a2 2 0 0 0 2 2h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>My deck</span>
+      <span class="badge" id="tab-count" hidden>0</span>
+      <span class="tab-total" id="tab-total"></span>
+    </button>
+    <button type="button" class="tab" data-go="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Find</span>
+    </button>
+  </nav>
+
+  <!-- ================= Sheets ================= -->
+  <div id="scrim" class="scrim" hidden></div>
+
+  <div id="sheet-card" class="sheet" role="dialog" aria-modal="true" aria-labelledby="card-name" hidden>
+    <button type="button" class="sheet-close" data-close aria-label="Close">×</button>
+    <div class="card-top">
+      <div class="card-pic"><img id="card-img" alt=""></div>
+      <div class="card-id">
+        <h2 id="card-name"></h2>
+        <p id="card-set"></p>
+        <p id="card-extra" class="muted"></p>
+      </div>
+    </div>
+    <div class="price-tag" id="price-tag">
+      <span class="hole" aria-hidden="true"></span>
+      <p class="tag-label">You can sell it for about</p>
+      <p class="tag-sell" id="card-sell">—</p>
+      <p class="tag-shop">Shop price <strong id="card-market">—</strong> <span id="card-updated" class="muted"></span></p>
+      <p class="tag-why" id="card-why"></p>
+    </div>
+    <div class="field" id="field-variant" hidden>
+      <p class="field-label">Which version do you have?</p>
+      <div class="chips" id="card-variants" role="radiogroup" aria-label="Version"></div>
+    </div>
+    <div class="field">
+      <p class="field-label">What shape is it in?</p>
+      <div class="chips" id="card-conditions" role="radiogroup" aria-label="Condition"></div>
+    </div>
+    <div class="field" id="field-qty" hidden>
+      <p class="field-label">How many do you have?</p>
+      <div class="stepper">
+        <button type="button" id="qty-minus" aria-label="One fewer">−</button>
+        <output id="qty">1</output>
+        <button type="button" id="qty-plus" aria-label="One more">+</button>
+      </div>
+    </div>
+    <details class="more">
+      <summary>Where these prices come from</summary>
+      <dl id="card-sources" class="sources"></dl>
+      <p class="fine">Sell price is an estimate. Card shops usually pay about half of the shop price in cash, a bit more in store credit, and only pennies for cards under $2. Selling on eBay can get you more, but you pay fees and postage and have to wait.</p>
+    </details>
+    <div class="sheet-actions">
+      <button type="button" class="btn primary" id="card-primary">Scan next card</button>
+      <button type="button" class="btn ghost" id="card-wrong">Not my card</button>
+      <button type="button" class="btn ghost danger" id="card-remove" hidden>Remove from deck</button>
+    </div>
+  </div>
+
+  <div id="sheet-pick" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title" hidden>
+    <button type="button" class="sheet-close" data-close aria-label="Close">×</button>
+    <h2 id="pick-title">Which one is yours?</h2>
+    <p id="pick-sub" class="muted">Check the little number at the bottom of your card.</p>
+    <ul id="pick-list" class="pick-list"></ul>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" id="pick-none">None of these</button>
+    </div>
+  </div>
+
+  <div id="sheet-help" class="sheet" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <button type="button" class="sheet-close" data-close aria-label="Close">×</button>
+    <h2 id="help-title">How prices work</h2>
+    <div class="help-body">
+      <h3>Two prices, and they are different</h3>
+      <p><strong>Shop price</strong> is what it costs to <em>buy</em> the card today. It comes from TCGplayer, the biggest card marketplace in the US, and is based on what people actually paid recently.</p>
+      <p><strong>Sell price</strong> is what you would really <em>get</em> if you sold your card the easy way: taking it to a card shop for cash. Shops have to make money too, so they pay less:</p>
+      <ul class="rates" id="help-rates"></ul>
+      <p>Trading it in for store credit usually gets you a little more. Selling it yourself on eBay can get you the most, but eBay keeps about 13% plus a small fee, you pay postage, and you need a grown-up’s account.</p>
+      <h3>Tips for a good scan</h3>
+      <ul>
+        <li>Lay the card flat and fill the frame with it.</li>
+        <li>Shiny cards reflect lamps. Tilt the card a little if you see glare.</li>
+        <li>If a card was printed in more than one set, PriceDex asks which one is yours. The little number at the bottom of the card tells you.</li>
+        <li>Scuffed or bent cards are worth less. Tap a card to say what shape it is in.</li>
+      </ul>
+      <h3>Good to know</h3>
+      <p>Prices are for ungraded cards and change every day. Treat them as a good guess, and ask a grown-up before you sell or trade anything valuable.</p>
+      <div class="setting">
+        <label><input type="checkbox" id="opt-sound" checked> Play sounds</label>
+      </div>
+      <p class="fine">Card data and prices: TCGdex (TCGplayer and Cardmarket), Scryfall and YGOPRODeck. Your deck is saved on this device only. PriceDex is a fan-made tool and is not affiliated with, sponsored or endorsed by Nintendo, The Pokémon Company, Wizards of the Coast, Konami, TCGplayer or eBay.</p>
+    </div>
+  </div>
+
+  <div id="sheet-confirm" class="sheet small" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <h2 id="confirm-title">Empty your deck?</h2>
+    <p class="muted">This takes every card off your list. You cannot undo it.</p>
+    <div class="sheet-actions row">
+      <button type="button" class="btn ghost" data-close>Keep my deck</button>
+      <button type="button" class="btn danger-fill" id="confirm-yes">Empty it</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="burst" class="burst" aria-hidden="true"></div>
+</div>
+<noscript><p style="padding:2rem;font-family:sans-serif">PriceDex needs JavaScript to use your camera and look up prices.</p></noscript>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
