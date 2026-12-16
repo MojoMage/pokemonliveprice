@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "built": "2026-12-16T00:00:00.000Z",
+  "rarities": ["Common", "Rare", "Double rare", "Promo", "Uncommon", "Secret Rare"],
+  "sets": [
+    { "id": "base1", "n": "Base Set", "o": 102, "t": 102, "d": "1999-01-09", "a": "BS", "s": "base", "p": "en/base/base1",
+      "c": [["4", "Charizard", 120, 1, 0, 1], ["58", "Pikachu", 40, 0, 0, 1], ["2", "Blastoise", 100, 1, 0, 1]] },
+    { "id": "ecard1", "n": "Expedition Base Set", "o": 165, "t": 165, "d": "2002-09-15", "a": "EX", "s": "ecard", "p": "en/ecard/ecard1",
+      "c": [["6", "Charizard", 120, 1, 0, 1], ["25", "Raichu", 80, 1, 0, 1]] },
+    { "id": "swsh3", "n": "Darkness Ablaze", "o": 189, "t": 201, "d": "2020-08-14", "a": "DAA", "s": "swsh", "p": "en/swsh/swsh3",
+      "c": [["136", "Furret", 110, 4, 0, 1], ["135", "Sentret", 60, 0, 0, 1]] },
+    { "id": "swsh7", "n": "Evolving Skies", "o": 203, "t": 237, "d": "2021-08-27", "a": "EVS", "s": "swsh", "p": "en/swsh/swsh7",
+      "c": [["095", "Umbreon VMAX", 310, 1, 0, 1], ["215", "Umbreon VMAX", 310, 5, 0, 1]] },
+    { "id": "swshp", "n": "SWSH Black Star Promos", "o": 307, "t": 307, "d": "2019-11-15", "a": "", "s": "swsh", "p": "en/swsh/swshp",
+      "c": [["SWSH020", "Pikachu", 70, 3, 0, 1]] },
+    { "id": "sv02", "n": "Paldea Evolved", "o": 193, "t": 279, "d": "2023-06-09", "a": "PAL", "s": "sv", "p": "en/sv/sv02",
+      "c": [["185", "Iono", 0, 4, 1, 1], ["015", "Smoliv", 60, 0, 0, 1]] },
+    { "id": "sv03.5", "n": "151", "o": 165, "t": 207, "d": "2023-09-22", "a": "MEW", "s": "sv", "p": "en/sv/sv03.5",
+      "c": [["006", "Charizard ex", 330, 2, 0, 1], ["025", "Pikachu", 60, 0, 0, 1], ["005", "Charmeleon", 90, 4, 0, 1], ["151", "Mew ex", 180, 2, 0, 1], ["150", "Mewtwo", 130, 1, 0, 1]] },
+    { "id": "sv04.5", "n": "Paldean Fates", "o": 91, "t": 245, "d": "2024-01-26", "a": "PAF", "s": "sv", "p": "en/sv/sv04.5",
+      "c": [["080", "Iono", 0, 4, 1, 1]] },
+    { "id": "svp", "n": "SVP Black Star Promos", "o": 225, "t": 226, "d": "2023-03-31", "a": "SVP", "s": "sv", "p": "en/sv/svp",
+      "c": [["027", "Pikachu", 60, 3, 0, 1]] },
+    { "id": "swsh9tg", "n": "Brilliant Stars Trainer Gallery", "o": 30, "t": 30, "d": "2022-02-25", "a": "BRS:TG", "s": "swsh", "p": "",
+      "c": [["TG05", "Zekrom", 130, 1, 0, 0]] }
+  ]
+}

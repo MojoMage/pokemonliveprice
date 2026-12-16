@@ -61,6 +61,24 @@ async function fetchExtras() {
 const CATEGORY_CODE = { Pokemon: 0, Trainer: 1, Energy: 2 };
 const IMAGE_HOST = 'https://assets.tcgdex.net/';
 
+// TCGdex has no pictures for some sets (McDonald's promos, Trainer Gallery, Shiny Vault...).
+// For those we point at the same card on the Pokémon TCG API image host instead.
+// Key = TCGdex set id, value = set folder on images.pokemontcg.io.
+const ALT_IMAGE_SETS = {
+  'swsh4.5sv': 'swsh45sv', swsh9tg: 'swsh9tg', swsh10tg: 'swsh10tg', swsh11tg: 'swsh11tg', swsh12tg: 'swsh12tg',
+  'swsh12.5gg': 'swsh12pt5gg', 'sm3.5': 'sm35', 'sm7.5': 'sm75',
+  '2011bw': 'mcd11', '2012bw': 'mcd12', '2014xy': 'mcd14', '2015xy': 'mcd15', '2016xy': 'mcd16', '2017sm': 'mcd17',
+  '2018sm': 'mcd18', '2019sm': 'mcd19', '2021swsh': 'mcd21', '2022swsh': 'mcd22',
+  smp: 'smp', swshp: 'swshp', svp: 'svp', bwp: 'bwp', xyp: 'xyp', hgssp: 'hsp', sve: 'sve',
+  ecard2: 'ecard2', ecard3: 'ecard3', sm6: 'sm6', pop6: 'pop6',
+};
+const altImagePath = (setId, localId) => {
+  const folder = ALT_IMAGE_SETS[setId];
+  if (!folder) return null;
+  const num = /^\d+$/.test(localId) ? String(Number(localId)) : localId;
+  return `ptcg:${folder}/${num}`;
+};
+
 async function main() {
   const setList = await getJson(`${API}/en/sets`);
   console.log(`Sets listed: ${setList.length}`);
@@ -80,6 +98,7 @@ async function main() {
   const sets = [];
   let cardCount = 0;
   let oddImagePaths = 0;
+  let altImages = 0;
   for (const set of details) {
     const serie = set.serie?.id ?? '';
     if (SKIP_SERIES.has(serie)) continue;
@@ -102,6 +121,14 @@ async function main() {
       if (c.image && c.image !== `${IMAGE_HOST}${prefix}/${c.localId}`) {
         row.push(c.image.slice(IMAGE_HOST.length));
         oddImagePaths++;
+      }
+      if (!c.image) {
+        const alt = altImagePath(set.id, String(c.localId));
+        if (alt) {
+          row[5] = 1;
+          row.push(alt);
+          altImages++;
+        }
       }
       return row;
     });
@@ -132,7 +159,7 @@ async function main() {
     new URL('index-meta.json', OUT_DIR),
     JSON.stringify({ v: 1, built, sets: sets.length, cards: cardCount, source: 'https://tcgdex.dev' }, null, 2) + '\n',
   );
-  console.log(`Wrote index: ${sets.length} sets, ${cardCount} cards, newest set ${sets.at(-1).n} (${sets.at(-1).d}); ${oddImagePaths} unusual image paths`);
+  console.log(`Wrote index: ${sets.length} sets, ${cardCount} cards, newest set ${sets.at(-1).n} (${sets.at(-1).d}); ${oddImagePaths} unusual image paths, ${altImages} pictures from the fallback host`);
 }
 
 main().catch((err) => {

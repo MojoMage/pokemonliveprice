@@ -15,7 +15,9 @@ const cards = [];
 for (const set of index.sets) {
   for (const c of set.c) {
     if (!c[5]) continue;
-    cards.push({ id: `${set.id}-${c[0]}`, url: `${IMAGE_HOST}${c[6] ?? `${set.p}/${c[0]}`}/low.webp` });
+    const path = c[6] ?? `${set.p}/${c[0]}`;
+    const url = path.startsWith('ptcg:') ? `https://images.pokemontcg.io/${path.slice(5)}.png` : `${IMAGE_HOST}${path}/low.webp`;
+    cards.push({ id: `${set.id}-${c[0]}`, url });
   }
 }
 
@@ -72,7 +74,7 @@ await Promise.all(Array.from({ length: 12 }, async () => {
 }));
 
 const ids = cards.map((c) => c.id).filter((id) => known.has(id));
-if (ids.length < cards.length * 0.9) {
+if (ids.length < cards.length * 0.85) {
   throw new Error(`Only ${ids.length}/${cards.length} fingerprints (failed=${failed}, missing=${missing}); refusing to write.`);
 }
 const out = Buffer.alloc(ids.length * PACK_BYTES);

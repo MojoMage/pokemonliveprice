@@ -56,7 +56,7 @@ export function buildIndex(raw) {
         hp: c[2] || 0,
         rarity: c[3] >= 0 ? raw.rarities[c[3]] : '',
         cat: c[4] || 0,
-        img: c[5] ? `${IMAGE_HOST}${c[6] ?? `${s.p}/${c[0]}`}` : null,
+        img: c[5] ? (String(c[6] ?? '').startsWith('ptcg:') ? c[6] : `${IMAGE_HOST}${c[6] ?? `${s.p}/${c[0]}`}`) : null,
       };
       cards.push(card);
       byId.set(card.id, ci);
@@ -71,8 +71,11 @@ export function buildIndex(raw) {
   return { sets, cards, byId, byNum, byOfficial, byAbbr, names, nameKeys: [...names.keys()], built: raw.built, newest };
 }
 
+/** Picture URL for a card: 'low' (small, for lists) or 'high' (for the detail view). */
 export function cardImage(card, quality = 'low') {
-  return card?.img ? `${card.img}/${quality}.webp` : null;
+  if (!card?.img) return null;
+  if (card.img.startsWith('ptcg:')) return `https://images.pokemontcg.io/${card.img.slice(5)}${quality === 'high' ? '_hires' : ''}.png`;
+  return `${card.img}/${quality}.webp`;
 }
 
 /** 0..1 - how recent the set is (kids mostly own recent cards, so ties lean recent). */
@@ -249,8 +252,10 @@ export function textEvidence(index, signals) {
 // Fusion
 
 export const THRESHOLDS = {
-  visualSim: 0.58, // picture similarity needed before we trust the picture alone...
-  visualMargin: 0.07, // ...and how far ahead of the best different-looking card it must be
+  visualSimHigh: 0.7, // a picture this similar is trusted when it leads by visualMargin...
+  visualMargin: 0.06,
+  visualSim: 0.6, // ...a so-so match must lead the best different-looking card by visualMarginWide
+  visualMarginWide: 0.1,
   twinGap: 0.045, // printings that look the same score within this of each other
   accept: 78, // combined score needed to accept without asking
   acceptMargin: 14,
@@ -289,7 +294,9 @@ export function decide(index, visual = [], signals = null) {
     const topCard = index.cards[top.ci];
     const other = vis.find((v) => index.cards[v.ci].core !== topCard.core);
     const margin = top.sim - (other ? other.sim : 0);
-    strongVisual = top.sim >= THRESHOLDS.visualSim && margin >= THRESHOLDS.visualMargin;
+    // Very similar picture: a small lead is enough. So-so picture: it must lead clearly.
+    strongVisual = (top.sim >= THRESHOLDS.visualSimHigh && margin >= THRESHOLDS.visualMargin)
+      || (top.sim >= THRESHOLDS.visualSim && margin >= THRESHOLDS.visualMarginWide);
     if (strongVisual) twins = vis.filter((v) => index.cards[v.ci].core === topCard.core && v.sim >= top.sim - THRESHOLDS.twinGap);
     if (strongVisual && twins.length === 1) {
       // If the text clearly says something else, do not trust the picture blindly.

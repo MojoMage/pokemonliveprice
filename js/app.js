@@ -6,6 +6,7 @@ import { estimateSell, formatMoney, SELL_RULES, ageLabel } from './core/price.js
 import { fetchPokemonCard, pokemonFromIndex, searchMagic, magicByTitle, searchYugioh, fetchOtherById } from './api.js';
 import { readRegion } from './ocr.js';
 import { fold, levenshtein } from './core/text.js';
+import { cardImage } from './core/match.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -357,7 +358,7 @@ function pickFromDecision(decision) {
     name: c.card.name,
     setName: c.set.name,
     number: c.set.official > 0 && /^\d+$/.test(c.card.lid) ? `${c.card.lid}/${c.set.official}` : c.card.lid,
-    image: c.card.img ? `${c.card.img}/low.webp` : null,
+    image: cardImage(c.card, 'low'),
   }));
   const sameArt = decision.reason === 'same picture in several sets';
   openPicker(items, {
@@ -671,7 +672,7 @@ function reloaderFor(entry) {
   return () => fetchOtherById(entry.game, entry.id);
 }
 function stubFromEntry(e) {
-  return { game: e.game, id: e.id, name: e.name, setName: e.setName, number: e.number, rarity: '', image: e.image, imageLarge: e.image?.replace('/low.webp', '/high.webp') ?? null, pricing: null, links: {} };
+  return { game: e.game, id: e.id, name: e.name, setName: e.setName, number: e.number, rarity: '', image: e.image, imageLarge: e.image?.replace('/low.webp', '/high.webp').replace(/(images\.pokemontcg\.io\/.+?)\.png$/, '$1_hires.png') ?? null, pricing: null, links: {} };
 }
 
 function applyToCard(patch) {

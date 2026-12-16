@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Camera scanner that tells kids what their trading cards are worth",
   "scripts": {
-    "test": "node --test tests/unit/",
+    "test": "node --test tests/unit/*.test.js",
     "test:e2e": "playwright test",
     "serve": "npx http-server -p 8080 -c-1 ."
   },
